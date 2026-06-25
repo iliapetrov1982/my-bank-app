@@ -6,10 +6,22 @@ metadata:
     {{- include "front-ui.labels" . | nindent 4 }}
 data:
   APP_GATEWAY_URL: "http://gateway:8080"
+  {{- if .Values.global.ingress.enabled }}
+  # Browser-facing endpoint -> public ALB (the browser is redirected here; the token issuer
+  # also matches because Keycloak's frontendUrl is the ALB).
+  KEYCLOAK_AUTHORIZATION_URI: {{ printf "%s/auth/realms/my-bank/protocol/openid-connect/auth" .Values.global.publicBaseUrl | quote }}
+  # Back-channel (server-to-server) endpoints -> INTERNAL service. A pod cannot reach the
+  # internet-facing ALB from inside the cluster -> the token exchange would hang -> 504.
+  # /auth prefix because on AWS Keycloak runs with KC_HTTP_RELATIVE_PATH=/auth.
+  KEYCLOAK_TOKEN_URI: "http://keycloak:8080/auth/realms/my-bank/protocol/openid-connect/token"
+  KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/auth/realms/my-bank/protocol/openid-connect/certs"
+  KEYCLOAK_USER_INFO_URI: "http://keycloak:8080/auth/realms/my-bank/protocol/openid-connect/userinfo"
+  {{- else }}
   KEYCLOAK_AUTHORIZATION_URI: "http://localhost:30180/realms/my-bank/protocol/openid-connect/auth"
   KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/token"
   KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
   KEYCLOAK_USER_INFO_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/userinfo"
+  {{- end }}
   MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: "http://zipkin:9411/api/v2/spans"
   LOGSTASH_HOST: "logstash"
   LOGSTASH_PORT: "5000"

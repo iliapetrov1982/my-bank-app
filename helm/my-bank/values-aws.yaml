@@ -1,0 +1,19 @@
+# AWS overlay — pass with: helm ... -f helm/my-bank/values-aws.yaml -f infra/helm/images-aws.generated.yaml
+#
+# Per-service image repositories + tags come from infra/helm/images-aws.generated.yaml
+# (produced by infra/scripts/build-push.sh). This file holds the cluster-shape overrides.
+
+global:
+  ingress:
+    enabled: true
+  # 2-step: first `helm install` with the placeholder, read the ALB DNS
+  #   (kubectl get ingress my-bank -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'),
+  # then `helm upgrade ... --set-string global.publicBaseUrl=http://<alb-dns>`.
+  publicBaseUrl: "http://REPLACE_WITH_ALB_DNS"
+
+  # Switch to Amazon MSK (set bootstrapServers + roleArn from terraform outputs):
+  #   kafka:
+  #     mode: msk
+  #     topicReplicas: 2
+  #     bootstrapServers: "<terraform output msk_bootstrap_brokers_sasl_iam>"
+  #     roleArn: "<terraform output msk_irsa_role_arn>"

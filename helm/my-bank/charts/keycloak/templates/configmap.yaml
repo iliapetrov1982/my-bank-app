@@ -5,5 +5,12 @@ metadata:
   labels:
     {{- include "keycloak.labels" . | nindent 4 }}
 data:
+  # localhost:30081 -> publicBaseUrl  : front-ui client redirectUris/webOrigins (no-op locally).
+  # localhost:30180 -> publicBaseUrl/auth (ingress only) : realm frontendUrl, so Keycloak's own
+  #   login form actions + static resources resolve via the ALB instead of localhost.
   realm-export.json: |
-    {{- .Files.Get "realm-export.json" | nindent 4 }}
+{{- if .Values.global.ingress.enabled }}
+    {{- .Files.Get "realm-export.json" | replace "http://localhost:30081" .Values.global.publicBaseUrl | replace "http://localhost:30180" (printf "%s/auth" .Values.global.publicBaseUrl) | nindent 4 }}
+{{- else }}
+    {{- .Files.Get "realm-export.json" | replace "http://localhost:30081" .Values.global.publicBaseUrl | nindent 4 }}
+{{- end }}

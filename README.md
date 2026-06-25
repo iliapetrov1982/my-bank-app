@@ -306,6 +306,32 @@ helm uninstall my-bank
 
 ---
 
+## Deployment to AWS (EKS + Terraform)
+
+Besides the local Kubernetes setup above, the whole stack can be deployed to **Amazon EKS**, fully
+provisioned by **Terraform** — a single `terraform destroy` removes everything.
+
+- **Provisions:** a VPC (public + private subnets, **no NAT Gateway**), an EKS cluster (managed
+  control plane + node group), 6 ECR repositories, IRSA roles (EBS CSI driver, AWS Load Balancer
+  Controller), and optionally **Amazon MSK** (`enable_msk`). External access is an internet-facing
+  **ALB Ingress** (`/` → front-ui, `/auth` → Keycloak).
+- **Kafka:** in-cluster by default (cheap); switch to **Amazon MSK** (IAM auth) with
+  `global.kafka.mode: msk`.
+- **Cost-aware:** built for an ephemeral *spin up → verify → tear down* workflow (~$0.3–0.8/hr while running).
+
+```bash
+# Short version (see the full guide for prerequisites, the ALB-DNS step, and teardown):
+cd infra/terraform && terraform init && terraform apply        # ~15–20 min (EKS)
+bash infra/scripts/install-cluster-addons.sh                   # kubeconfig + gp3 + ALB controller
+AWS_REGION=eu-central-1 bash infra/scripts/build-push.sh       # 6 images → ECR
+helm install my-bank ./helm/my-bank -f helm/my-bank/values-aws.yaml -f infra/helm/images-aws.generated.yaml
+```
+
+📖 **Full step-by-step guide** (prerequisites → deploy → verify → **teardown & full cleanup**):
+[`infra/terraform/AWS_TERRAFORM_DEPLOY.md`](infra/terraform/AWS_TERRAFORM_DEPLOY.md)
+
+---
+
 ## Available URLs (Kubernetes)
 
 | Service       | URL                                  |

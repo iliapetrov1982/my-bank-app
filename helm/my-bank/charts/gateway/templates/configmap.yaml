@@ -5,7 +5,8 @@ metadata:
   labels:
     {{- include "gateway.labels" . | nindent 4 }}
 data:
-  KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
+  # /auth prefix only on AWS (Keycloak runs under KC_HTTP_RELATIVE_PATH=/auth behind the ALB); empty locally.
+  KEYCLOAK_JWK_SET_URI: {{ printf "http://keycloak:8080%s/realms/my-bank/protocol/openid-connect/certs" (ternary "/auth" "" .Values.global.ingress.enabled) | quote }}
   ACCOUNTS_URI: "http://accounts:8082"
   CASH_URI: "http://cash:8083"
   TRANSFER_URI: "http://transfer:8084"

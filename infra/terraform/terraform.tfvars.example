@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars and adjust. All values have sensible defaults in variables.tf,
+# so terraform.tfvars is optional — override only what you need.
+
+# region             = "eu-central-1"
+# name_prefix        = "my-bank"
+# cluster_version    = "1.32"
+# node_instance_type = "t3.xlarge"
+# node_desired_size  = 1
