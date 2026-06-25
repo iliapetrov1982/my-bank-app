@@ -1,3 +1,4 @@
+{{- if eq .Values.global.kafka.mode "incluster" }}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -15,6 +16,11 @@ spec:
       labels:
         {{- include "kafka.selectorLabels" . | nindent 8 }}
     spec:
+      # EBS volumes mount root-owned, but the apache/kafka image runs as uid/gid 1000.
+      # fsGroup makes the kubelet chown the data volume to gid 1000 so Kafka can write
+      # meta.properties. (Rancher's local-path storage was permissive; EBS is not.)
+      securityContext:
+        fsGroup: 1000
       containers:
         - name: kafka
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -37,8 +43,11 @@ spec:
               value: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
             - name: KAFKA_CONTROLLER_LISTENER_NAMES
               value: "CONTROLLER"
+            # Use a SUBDIRECTORY, not the mount root: an EBS volume formatted as ext4
+            # has a `lost+found` dir at its root, and Kafka rejects any non-topic dir in
+            # its log dir ("'lost+found' is not in the form of topic-partition").
             - name: KAFKA_LOG_DIRS
-              value: "/var/lib/kafka/data"
+              value: "/var/lib/kafka/data/logs"
             - name: KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR
               value: "1"
             - name: CLUSTER_ID
@@ -64,3 +73,4 @@ spec:
         resources:
           requests:
             storage: {{ .Values.storage.size }}
+{{- end }}

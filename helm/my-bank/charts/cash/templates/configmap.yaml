@@ -5,10 +5,13 @@ metadata:
   labels:
     {{- include "cash.labels" . | nindent 4 }}
 data:
-  KEYCLOAK_JWK_SET_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/certs"
-  KEYCLOAK_TOKEN_URI: "http://keycloak:8080/realms/my-bank/protocol/openid-connect/token"
+  # /auth prefix only on AWS (Keycloak runs under KC_HTTP_RELATIVE_PATH=/auth behind the ALB); empty locally.
+  KEYCLOAK_JWK_SET_URI: {{ printf "http://keycloak:8080%s/realms/my-bank/protocol/openid-connect/certs" (ternary "/auth" "" .Values.global.ingress.enabled) | quote }}
+  KEYCLOAK_TOKEN_URI: {{ printf "http://keycloak:8080%s/realms/my-bank/protocol/openid-connect/token" (ternary "/auth" "" .Values.global.ingress.enabled) | quote }}
   APP_ACCOUNTS_URL: "http://accounts:8082"
-  SPRING_KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: {{ .Values.global.kafka.bootstrapServers | quote }}
+  APP_KAFKA_MSK_IAM_AUTH: {{ eq .Values.global.kafka.mode "msk" | quote }}
+  APP_KAFKA_TOPIC_REPLICAS: {{ .Values.global.kafka.topicReplicas | quote }}
   MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: "http://zipkin:9411/api/v2/spans"
   LOGSTASH_HOST: "logstash"
   LOGSTASH_PORT: "5000"

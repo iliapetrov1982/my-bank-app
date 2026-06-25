@@ -34,6 +34,20 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-secrets
                   key: keycloak-admin-password
+            {{- if .Values.global.ingress.enabled }}
+            # Behind the ALB at <publicBaseUrl>/auth. KC_HOSTNAME carries the full public URL
+            # so issued tokens/redirects use it; KC_PROXY_HEADERS trusts the ALB's X-Forwarded-*.
+            - name: KC_HOSTNAME
+              value: {{ printf "%s/auth" .Values.global.publicBaseUrl | quote }}
+            - name: KC_HTTP_RELATIVE_PATH
+              value: "/auth"
+            - name: KC_PROXY_HEADERS
+              value: "xforwarded"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+            - name: KC_HOSTNAME_STRICT
+              value: "false"
+            {{- else }}
             - name: KC_HOSTNAME
               value: "localhost"
             - name: KC_HOSTNAME_PORT
@@ -42,6 +56,7 @@ spec:
               value: "false"
             - name: KC_HOSTNAME_STRICT_HTTPS
               value: "false"
+            {{- end }}
           readinessProbe:
             tcpSocket:
               port: {{ .Values.service.port }}

@@ -1,8 +1,10 @@
 package ru.yandex.practicum.notifications.kafka;
 
 import io.micrometer.observation.ObservationRegistry;
+import org.apache.kafka.clients.CommonClientConfigs;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.common.config.SaslConfigs;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -27,11 +29,19 @@ public class KafkaConfig {
     @Value("${app.kafka.notifications-topic}")
     private String topicName;
 
+    @Value("${app.kafka.topic-replicas:1}")
+    private int topicReplicas;
+
+    // When true, add the SASL_SSL + AWS_MSK_IAM client properties for Amazon MSK.
+    // Left false for the in-cluster Kafka (PLAINTEXT).
+    @Value("${app.kafka.msk-iam-auth:false}")
+    private boolean mskIamAuth;
+
     @Bean
     public NewTopic notificationsTopic() {
         return TopicBuilder.name(topicName)
                 .partitions(1)
-                .replicas(1)
+                .replicas(topicReplicas)
                 .build();
     }
 
@@ -43,6 +53,7 @@ public class KafkaConfig {
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        applyMskIamAuth(props);
         JacksonJsonDeserializer<NotificationEvent> valueDeserializer =
                 new JacksonJsonDeserializer<>(NotificationEvent.class);
         valueDeserializer.addTrustedPackages("*");
@@ -64,5 +75,17 @@ public class KafkaConfig {
         factory.getContainerProperties().setObservationEnabled(true);
         factory.getContainerProperties().setObservationRegistry(observationRegistry);
         return factory;
+    }
+
+    // Amazon MSK IAM auth uses fixed client properties; toggled by app.kafka.msk-iam-auth
+    // so the same image runs against in-cluster PLAINTEXT Kafka or MSK without code changes.
+    private void applyMskIamAuth(Map<String, Object> props) {
+        if (!mskIamAuth) {
+            return;
+        }
+        props.put(CommonClientConfigs.SECURITY_PROTOCOL_CONFIG, "SASL_SSL");
+        props.put(SaslConfigs.SASL_MECHANISM, "AWS_MSK_IAM");
+        props.put(SaslConfigs.SASL_JAAS_CONFIG, "software.amazon.msk.auth.iam.IAMLoginModule required;");
+        props.put(SaslConfigs.SASL_CLIENT_CALLBACK_HANDLER_CLASS, "software.amazon.msk.auth.iam.IAMClientCallbackHandler");
     }
 }

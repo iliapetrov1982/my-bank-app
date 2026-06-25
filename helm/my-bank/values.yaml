@@ -1,3 +1,23 @@
+# Shared values visible to every subchart (Helm `global`).
+global:
+  kafka:
+    # incluster = deploy the bundled Kafka StatefulSet (PLAINTEXT, kafka:9092).
+    # msk       = use Amazon MSK (SASL_SSL + IAM auth); the StatefulSet is skipped.
+    mode: incluster
+    # Bootstrap servers the apps connect to. Override with the MSK endpoint when mode=msk.
+    bootstrapServers: "kafka:9092"
+    # Topic replication factor (1 for the in-cluster single broker, >=2 for MSK).
+    topicReplicas: 1
+    # IRSA ServiceAccount + IAM role for MSK IAM auth (mode=msk only; roleArn from terraform output).
+    serviceAccount: my-bank-msk
+    roleArn: ""
+  # External access via ALB Ingress (Phase 4 / Variant 2). Turned on by values-aws.yaml.
+  ingress:
+    enabled: false
+  # Public base URL the browser uses. front-ui is served at "/", Keycloak at "/auth".
+  # For AWS set this to the ALB DNS (http://<alb-dns>); locally it stays the NodePort URL.
+  publicBaseUrl: "http://localhost:30081"
+
 secrets:
   postgresUser: postgres
   postgresPassword: postgres

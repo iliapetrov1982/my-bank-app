@@ -14,6 +14,9 @@ spec:
       labels:
         {{- include "transfer.selectorLabels" . | nindent 8 }}
     spec:
+      {{- if eq .Values.global.kafka.mode "msk" }}
+      serviceAccountName: {{ .Values.global.kafka.serviceAccount }}
+      {{- end }}
       containers:
         - name: transfer
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"

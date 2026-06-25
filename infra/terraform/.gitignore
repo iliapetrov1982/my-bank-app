@@ -1,0 +1,14 @@
+# Terraform state & local files — never commit (may contain secrets/IDs).
+.terraform/
+# .terraform.lock.hcl IS committed on purpose — it pins provider versions for reproducible runs.
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!*.tfvars.example
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc

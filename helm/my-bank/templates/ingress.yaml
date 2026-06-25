@@ -1,0 +1,39 @@
+{{- if .Values.global.ingress.enabled }}
+# Single internet-facing ALB (AWS Load Balancer Controller) routing:
+#   /auth  -> keycloak:8080   (more specific, must come first)
+#   /      -> front-ui:8081
+# target-type ip sends traffic straight to pod IPs, so the backing Services can stay as-is.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: my-bank
+  labels:
+    app.kubernetes.io/part-of: my-bank
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}]'
+    # front-ui "/" redirects to login (302) and Keycloak serves under /auth (404 at "/"),
+    # so the default "expect 200 on /" health check marks both targets Unhealthy.
+    # Accept any non-5xx response = "pod is alive"; the apps handle their own routing.
+    alb.ingress.kubernetes.io/success-codes: "200-499"
+spec:
+  ingressClassName: alb
+  rules:
+    - http:
+        paths:
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: keycloak
+                port:
+                  number: 8080
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: front-ui
+                port:
+                  number: 8081
+{{- end }}
