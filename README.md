@@ -1,5 +1,5 @@
 # my-bank-app
-Educational project — a banking application built on a microservices architecture.  
+Pet project — a banking application built on a microservices architecture.  
 Implemented as part of **Sprint 12** of the Yandex Practicum course (Java developer).  
 Microservices are deployed to **Kubernetes** using **Helm charts**.  
 Interaction with the notifications service is done through **Apache Kafka**.  
